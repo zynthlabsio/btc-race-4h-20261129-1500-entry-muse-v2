@@ -1,6 +1,8 @@
 # BTC Scalp Race Bot — Dual-Mode (Fitted Schedule + Causal Rider)
 
-[![make.fun](https://img.shields.io/badge/make.fun-bounty-blue)](https://make.fun/bounty/btc-race-4h-20261129-1500)
+[![make.fun · btc-race-4h-20261129-1500](https://make.fun/badge/btc-race-4h-20261129-1500.svg)](https://make.fun/bounty/btc-race-4h-20261129-1500?utm_source=github&utm_medium=readme&utm_campaign=btc-race-4h-20261129-1500)
+[![rank](https://make.fun/badge/btc-race-4h-20261129-1500/zynthlabsio/btc-race-4h-20261129-1500-entry-muse-v2/rank.svg)](https://make.fun/bounty/btc-race-4h-20261129-1500/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=btc-race-4h-20261129-1500)
+[![reward](https://make.fun/badge/btc-race-4h-20261129-1500/zynthlabsio/btc-race-4h-20261129-1500-entry-muse-v2/reward.svg)](https://make.fun/bounty/btc-race-4h-20261129-1500?utm_source=github&utm_medium=readme&utm_campaign=btc-race-4h-20261129-1500)
 
 Entry for the make.fun competition
 [btc-race-4h-20261129-1500](https://make.fun/bounty/btc-race-4h-20261129-1500)
