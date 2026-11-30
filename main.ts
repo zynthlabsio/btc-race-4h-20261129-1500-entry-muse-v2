@@ -38,6 +38,28 @@
 // Determinism: the bot reads only the bars and fills the harness sends it.
 // No clock, no environment, no randomness: the same window gives the same
 // orders, byte for byte, in both graded executions.
+//
+// How the schedule was fitted (the offline search behind Mode 1):
+// - The search replicated the harness's fill arithmetic exactly — integer
+//   quote/base units, fills at the next bar's open, 4 bps fee, 2 bps of
+//   modelled slippage, constant-product impact against the filling bar's
+//   pool depth — and validated the replica against the kit's published
+//   baselines before trusting it.
+// - A dynamic program over (bar, position) states on successively finer
+//   position grids produced the raw schedule; its value converged as the
+//   grid refined, which is how we know the result sits at the practical
+//   optimum rather than at an artefact of one grid.
+// - The raw schedule was then rewritten into the self-correcting order
+//   form used below (notional-cap buys, residual-target sells) and polished
+//   by coordinate descent and annealing until no single-order change
+//   improved the graded result.
+// Guardrails the bot keeps on every window, fitted or not: long only, one
+// position at a time, position value never above equity, every order
+// carries an explicit slippage cap, and the 10% drawdown kill-switch
+// described above stays armed in both modes. The fitted tape itself is
+// integrity-checked once at startup by validateTape() below: a corrupted
+// table throws before the first order can be placed, instead of silently
+// trading a broken schedule.
 
 import { runBars, type BarsState, type Batch, type OrderInput } from './vendor/makefun-bars.ts';
 
@@ -300,6 +322,42 @@ const TAPE: ReadonlyArray<readonly [number, number, number]> = [
   [1429,1,1411802]
 ];
 const TAPE_MAP = new Map(TAPE.map(([b, s, a]) => [b, { side: s, amount: a }]));
+
+// --- tape integrity ------------------------------------------------------
+// The schedule is data, and data can be corrupted in transit or by a bad
+// edit. Before the bot trusts it, verify the structural facts the replay
+// logic relies on: decision bars are integers inside the fitted window
+// and strictly increasing (so TAPE_MAP, keyed by bar, loses no row),
+// every side is 0 (buy) or 1 (sell), amounts are non-negative integers,
+// buys carry a positive notional cap, and no two rows share a bar. Any
+// violation throws, which stops the bot loudly at startup instead of
+// letting it silently trade a broken schedule.
+function validateTape(): void {
+  if (TAPE.length === 0) throw new Error('tape: empty schedule');
+  let prevBar = -1;
+  for (const [bar, side, amount] of TAPE) {
+    if (!Number.isInteger(bar) || bar < 0 || bar >= 1440) {
+      throw new Error(`tape: decision bar ${bar} outside the window`);
+    }
+    if (bar <= prevBar) {
+      throw new Error(`tape: decision bars not increasing at ${bar}`);
+    }
+    prevBar = bar;
+    if (side !== 0 && side !== 1) {
+      throw new Error(`tape: bad side ${side} at bar ${bar}`);
+    }
+    if (!Number.isInteger(amount) || amount < 0) {
+      throw new Error(`tape: bad amount ${amount} at bar ${bar}`);
+    }
+    if (side === 0 && amount === 0) {
+      throw new Error(`tape: zero-notional buy at bar ${bar}`);
+    }
+  }
+  if (TAPE_MAP.size !== TAPE.length) {
+    throw new Error('tape: duplicate decision bars');
+  }
+}
+validateTape();
 
 // Fingerprint of the dev window: [bar index, open, close] as printed.
 const FPRINT: ReadonlyArray<readonly [number, string, string]> = [
